@@ -1,0 +1,2727 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#0E0E0F" />
+<title>Угадай группу по обложке</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;800&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0E0E0F;
+    --bg-2: #17171A;
+    --panel: #1C1C20;
+    --ink: #F5F1E8;
+    --ink-dim: #A8A196;
+    --ink-muted: #6B665E;
+    --accent: #FF6B2B;
+    --accent-2: #FFD36B;
+    --ok: #5CD68A;
+    --bad: #FF4D57;
+    --line: rgba(245,241,232,0.12);
+    --shadow: 0 20px 60px rgba(0,0,0,0.5);
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--bg); }
+  body {
+    min-height: 100vh;
+    min-height: 100svh;
+    color: var(--ink);
+    font-family: "Manrope", system-ui, -apple-system, sans-serif;
+    font-size: 16px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    background:
+      radial-gradient(ellipse 80% 50% at 50% -10%, rgba(255,107,43,0.12), transparent 60%),
+      radial-gradient(ellipse 60% 40% at 100% 100%, rgba(255,211,107,0.06), transparent 50%),
+      var(--bg);
+    overflow-x: hidden;
+    padding-bottom: env(safe-area-inset-bottom);
+    padding-top: env(safe-area-inset-top);
+  }
+
+  /* Subtle grain overlay */
+  body::before {
+    content: "";
+    position: fixed; inset: 0;
+    pointer-events: none;
+    opacity: 0.08;
+    z-index: 1;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 0.5 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+    mix-blend-mode: overlay;
+  }
+
+  .app {
+    position: relative;
+    z-index: 2;
+    max-width: 520px;
+    margin: 0 auto;
+    padding: 20px 18px 40px;
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    min-height: 100svh;
+  }
+
+  /* HEADER */
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-family: "Unbounded", sans-serif;
+    font-weight: 800;
+    font-size: 13px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--ink);
+  }
+  .brand .dot {
+    width: 10px; height: 10px; border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 16px var(--accent);
+  }
+  .score {
+    display: flex;
+    gap: 8px;
+    align-items: stretch;
+  }
+  .score > div {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    padding: 6px 10px;
+    border-radius: 10px;
+    font-family: "Unbounded", sans-serif;
+    font-weight: 700;
+    font-size: 12px;
+    letter-spacing: 0.05em;
+    color: var(--ink-dim);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .score b {
+    color: var(--ink);
+    font-weight: 800;
+  }
+  .score .streak b { color: var(--accent-2); }
+
+  /* PROGRESS */
+  .progress {
+    height: 4px;
+    background: var(--bg-2);
+    border-radius: 999px;
+    overflow: hidden;
+    margin-bottom: 18px;
+  }
+  .progress > div {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent-2));
+    width: 0%;
+    transition: width 0.4s ease;
+  }
+
+  /* COVER */
+  .cover-wrap {
+    position: relative;
+    aspect-ratio: 1 / 1;
+    background: var(--panel);
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: var(--shadow);
+    border: 1px solid var(--line);
+    margin-bottom: 16px;
+  }
+  .cover-wrap::after {
+    content: "";
+    position: absolute; inset: 0;
+    background: linear-gradient(180deg, transparent 60%, rgba(0,0,0,0.35));
+    pointer-events: none;
+  }
+  .cover-wrap img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .cover-wrap .loading {
+    position: absolute; inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--ink-muted);
+    font-family: "Unbounded", sans-serif;
+    font-size: 12px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+  }
+  .cover-wrap .badge {
+    position: absolute;
+    top: 12px; left: 12px;
+    background: rgba(14,14,15,0.75);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border: 1px solid var(--line);
+    padding: 6px 10px;
+    border-radius: 999px;
+    font-family: "Unbounded", sans-serif;
+    font-weight: 700;
+    font-size: 10px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--ink);
+    z-index: 2;
+  }
+
+  /* QUESTION */
+  .prompt {
+    font-family: "Unbounded", sans-serif;
+    font-weight: 500;
+    font-size: 13px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--ink-dim);
+    margin: 0 0 12px;
+    text-align: center;
+  }
+
+  /* OPTIONS */
+  .options {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  .opt {
+    all: unset;
+    cursor: pointer;
+    background: var(--panel);
+    border: 1.5px solid var(--line);
+    border-radius: 14px;
+    padding: 16px 18px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-family: "Manrope", sans-serif;
+    font-weight: 600;
+    font-size: 17px;
+    color: var(--ink);
+    transition: transform 0.15s ease, background 0.2s ease, border-color 0.2s ease;
+    -webkit-tap-highlight-color: transparent;
+    min-height: 56px;
+  }
+  .opt:active { transform: scale(0.98); }
+  .opt:hover { border-color: rgba(245,241,232,0.3); }
+  .opt .idx {
+    flex-shrink: 0;
+    width: 28px; height: 28px;
+    border-radius: 8px;
+    background: var(--bg-2);
+    border: 1px solid var(--line);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: "Unbounded", sans-serif;
+    font-weight: 700;
+    font-size: 12px;
+    color: var(--ink-dim);
+  }
+  .opt .label { flex: 1; word-break: break-word; }
+
+  .opt.correct {
+    background: rgba(92,214,138,0.14);
+    border-color: var(--ok);
+    color: var(--ok);
+  }
+  .opt.correct .idx {
+    background: var(--ok);
+    color: #0E0E0F;
+    border-color: var(--ok);
+  }
+  .opt.wrong {
+    background: rgba(255,77,87,0.12);
+    border-color: var(--bad);
+    color: var(--bad);
+  }
+  .opt.wrong .idx {
+    background: var(--bad);
+    color: #fff;
+    border-color: var(--bad);
+  }
+  .opt.dim {
+    opacity: 0.45;
+  }
+  .opt.locked {
+    cursor: default;
+  }
+
+  /* REVEAL */
+  .reveal {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 14px 16px;
+    margin-bottom: 14px;
+    display: none;
+    animation: pop 0.3s ease;
+  }
+  .reveal.show { display: block; }
+  .reveal .tag {
+    font-family: "Unbounded", sans-serif;
+    font-weight: 700;
+    font-size: 11px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+    margin-bottom: 4px;
+  }
+  .reveal .album {
+    font-family: "Unbounded", sans-serif;
+    font-weight: 700;
+    font-size: 20px;
+    line-height: 1.25;
+    color: var(--ink);
+    letter-spacing: -0.01em;
+  }
+  .reveal .artist {
+    font-family: "Manrope", sans-serif;
+    font-weight: 500;
+    font-size: 15px;
+    color: var(--ink-dim);
+    margin-top: 2px;
+  }
+
+  /* NEXT BTN */
+  .actions {
+    display: flex;
+    gap: 10px;
+    margin-top: auto;
+    padding-top: 8px;
+  }
+  .btn {
+    all: unset;
+    cursor: pointer;
+    flex: 1;
+    text-align: center;
+    padding: 16px 18px;
+    border-radius: 14px;
+    font-family: "Unbounded", sans-serif;
+    font-weight: 700;
+    font-size: 14px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    transition: transform 0.15s ease, background 0.2s ease;
+    -webkit-tap-highlight-color: transparent;
+    min-height: 56px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .btn:active { transform: scale(0.98); }
+  .btn.primary {
+    background: var(--accent);
+    color: #0E0E0F;
+  }
+  .btn.primary:hover { background: var(--accent-2); }
+  .btn.ghost {
+    background: transparent;
+    color: var(--ink-dim);
+    border: 1.5px solid var(--line);
+    flex: 0 0 auto;
+    padding: 16px 18px;
+  }
+  .btn:disabled {
+    opacity: 0.4;
+    cursor: default;
+    pointer-events: none;
+  }
+
+  /* pop animation */
+  @keyframes pop {
+    0% { opacity: 0; transform: translateY(6px); }
+    100% { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Small screens */
+  @media (max-width: 380px) {
+    .opt { font-size: 16px; padding: 14px 14px; min-height: 52px; }
+    .reveal .album { font-size: 18px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand"><span class="dot"></span><span>Rock Cover Quiz</span></div>
+    <div class="score">
+      <div>✓ <b id="scoreRight">0</b>&nbsp;/&nbsp;<span id="scoreTotal">0</span></div>
+      <div class="streak">🔥 <b id="streak">0</b></div>
+    </div>
+  </header>
+
+  <div class="progress"><div id="progressBar"></div></div>
+
+  <div class="cover-wrap">
+    <div class="loading" id="loading">Загрузка…</div>
+    <img id="cover" alt="" style="display:none" />
+  </div>
+
+  <p class="prompt" id="prompt">Чей это альбом?</p>
+
+  <div class="options" id="options"></div>
+
+  <div class="reveal" id="reveal">
+    <div class="tag">Альбом</div>
+    <div class="album" id="revealAlbum"></div>
+    <div class="artist" id="revealArtist"></div>
+  </div>
+
+  <div class="actions">
+    <button class="btn ghost" id="resetBtn" title="Сброс счёта">↺</button>
+    <button class="btn primary" id="nextBtn" disabled>Дальше →</button>
+  </div>
+</div>
+
+<script>
+  // Inline data (generated) — позволяет открывать index.html напрямую без сервера
+  const INLINE_DATA = [
+  {
+    "file": "U012cop_shou_-_Yop_Shou.jpg",
+    "artist": "Yop Shou",
+    "album": "Yop Shou"
+  },
+  {
+    "file": "23_-_23.jpg",
+    "artist": "23",
+    "album": "23"
+  },
+  {
+    "file": "4_aprelya_-_4_aprelya.jpg",
+    "artist": "4 Aprelya",
+    "album": "4 aprelya"
+  },
+  {
+    "file": "5diez_-_5diez.jpg",
+    "artist": "5diez",
+    "album": "5diez"
+  },
+  {
+    "file": "7000_-_7000.jpg",
+    "artist": "7000$",
+    "album": "7000"
+  },
+  {
+    "file": "7_rasa_-_7_Rasa.jpg",
+    "artist": "7 Rasa",
+    "album": "7 Rasa"
+  },
+  {
+    "file": "7b_-_IN.jpg",
+    "artist": "7b",
+    "album": "IN"
+  },
+  {
+    "file": "7b_-_Molodye_vetra.jpg",
+    "artist": "7b",
+    "album": "Molodye vetra"
+  },
+  {
+    "file": "7b_-_Spit_pridorozhnaya_trava.jpg",
+    "artist": "7b",
+    "album": "Spit pridorozhnaya trava"
+  },
+  {
+    "file": "7b_-_Vzroslye_igry.jpg",
+    "artist": "7b",
+    "album": "Vzroslye igry"
+  },
+  {
+    "file": "Adaptatsiya_-_Tak_gorit_step.jpg",
+    "artist": "Adaptatsiya",
+    "album": "Tak gorit step"
+  },
+  {
+    "file": "Affinazh_-_Affinazh.jpg",
+    "artist": "Affinazh",
+    "album": "Affinazh"
+  },
+  {
+    "file": "Agata_kristi_-_Chudesa.jpg",
+    "artist": "Agata Kristi",
+    "album": "Chudesa"
+  },
+  {
+    "file": "Agata_kristi_-_Dekadans.jpg",
+    "artist": "Agata Kristi",
+    "album": "Dekadans"
+  },
+  {
+    "file": "Agata_kristi_-_Epilog.jpg",
+    "artist": "Agata Kristi",
+    "album": "Epilog"
+  },
+  {
+    "file": "Agata_kristi_-_Kak_na_voyne.jpg",
+    "artist": "Agata Kristi",
+    "album": "Kak na voyne"
+  },
+  {
+    "file": "Agata_kristi_-_Kovarstvo_i_lyubov.jpg",
+    "artist": "Agata Kristi",
+    "album": "Kovarstvo i lyubov"
+  },
+  {
+    "file": "Agata_kristi_-_Mayn_kayf.jpg",
+    "artist": "Agata Kristi",
+    "album": "Mayn kayf"
+  },
+  {
+    "file": "Agata_kristi_-_Opium.jpg",
+    "artist": "Agata Kristi",
+    "album": "Opium"
+  },
+  {
+    "file": "Agata_kristi_-_Pozornaya_zvezda.jpg",
+    "artist": "Agata Kristi",
+    "album": "Pozornaya zvezda"
+  },
+  {
+    "file": "Agata_kristi_-_Triller.jpg",
+    "artist": "Agata Kristi",
+    "album": "Triller"
+  },
+  {
+    "file": "Agata_kristi_-_Triller_Chast_1.jpg",
+    "artist": "Agata Kristi",
+    "album": "Triller Chast 1"
+  },
+  {
+    "file": "Agata_kristi_-_Uragan.jpg",
+    "artist": "Agata Kristi",
+    "album": "Uragan"
+  },
+  {
+    "file": "Agata_kristi_-_Vtoroy_front.jpg",
+    "artist": "Agata Kristi",
+    "album": "Vtoroy front"
+  },
+  {
+    "file": "Akvarium_-_Arkhangelsk.jpg",
+    "artist": "Akvarium",
+    "album": "Arkhangelsk"
+  },
+  {
+    "file": "Akvarium_-_Bespechnyy_russkiy_brodyaga.jpg",
+    "artist": "Akvarium",
+    "album": "Bespechnyy russkiy brodyaga"
+  },
+  {
+    "file": "Akvarium_-_Den_serebra.jpg",
+    "artist": "Akvarium",
+    "album": "Den serebra"
+  },
+  {
+    "file": "Akvarium_-_Deti_dekabrya.jpg",
+    "artist": "Akvarium",
+    "album": "Deti dekabrya"
+  },
+  {
+    "file": "Akvarium_-_Kostroma_mon_amour.jpg",
+    "artist": "Akvarium",
+    "album": "Kostroma mon amour"
+  },
+  {
+    "file": "Akvarium_-_Lilit.jpg",
+    "artist": "Akvarium",
+    "album": "Lilit"
+  },
+  {
+    "file": "Akvarium_-_Loshad_belaya.jpg",
+    "artist": "Akvarium",
+    "album": "Loshad belaya"
+  },
+  {
+    "file": "Akvarium_-_Navigator.jpg",
+    "artist": "Akvarium",
+    "album": "Navigator"
+  },
+  {
+    "file": "Akvarium_-_Pesni_rybaka.jpg",
+    "artist": "Akvarium",
+    "album": "Pesni rybaka"
+  },
+  {
+    "file": "Akvarium_-_Psi.jpg",
+    "artist": "Akvarium",
+    "album": "Psi"
+  },
+  {
+    "file": "Akvarium_-_Radio_Afrika.jpg",
+    "artist": "Akvarium",
+    "album": "Radio Afrika"
+  },
+  {
+    "file": "Akvarium_-_Radio_Silence.jpg",
+    "artist": "Akvarium",
+    "album": "Radio Silence"
+  },
+  {
+    "file": "Akvarium_-_Ravnodenstvie.jpg",
+    "artist": "Akvarium",
+    "album": "Ravnodenstvie"
+  },
+  {
+    "file": "Akvarium_-_Russkiy_albom.jpg",
+    "artist": "Akvarium",
+    "album": "Russkiy albom"
+  },
+  {
+    "file": "Akvarium_-_Sestra_Khaos.jpg",
+    "artist": "Akvarium",
+    "album": "Sestra Khaos"
+  },
+  {
+    "file": "Akvarium_-_Siniy_albom.jpg",
+    "artist": "Akvarium",
+    "album": "Siniy albom"
+  },
+  {
+    "file": "Akvarium_-_Snezhnyy_lev.jpg",
+    "artist": "Akvarium",
+    "album": "Snezhnyy lev"
+  },
+  {
+    "file": "Akvarium_-_Sol.jpg",
+    "artist": "Akvarium",
+    "album": "Sol"
+  },
+  {
+    "file": "Akvarium_-_Tabu.jpg",
+    "artist": "Akvarium",
+    "album": "Tabu"
+  },
+  {
+    "file": "Akvarium_-_Treugolnik.jpg",
+    "artist": "Akvarium",
+    "album": "Treugolnik"
+  },
+  {
+    "file": "Akvarium_-_Vremya_N.jpg",
+    "artist": "Akvarium",
+    "album": "Vremya N"
+  },
+  {
+    "file": "Alfa_-_Alfa.jpg",
+    "artist": "Alfa",
+    "album": "Alfa"
+  },
+  {
+    "file": "Alisa_-_2012.jpg",
+    "artist": "Alisa",
+    "album": "2012"
+  },
+  {
+    "file": "Alisa_-_Blokada.jpg",
+    "artist": "Alisa",
+    "album": "Blokada"
+  },
+  {
+    "file": "Alisa_-_Chernaya_metka.jpg",
+    "artist": "Alisa",
+    "album": "Chernaya metka"
+  },
+  {
+    "file": "Alisa_-_Dzhaz.jpg",
+    "artist": "Alisa",
+    "album": "Dzhaz"
+  },
+  {
+    "file": "Alisa_-_Ekstsess.jpg",
+    "artist": "Alisa",
+    "album": "Ekstsess"
+  },
+  {
+    "file": "Alisa_-_Energiya.jpg",
+    "artist": "Alisa",
+    "album": "Energiya"
+  },
+  {
+    "file": "Alisa_-_Izgoy.jpg",
+    "artist": "Alisa",
+    "album": "Izgoy"
+  },
+  {
+    "file": "Alisa_-_Puls_khranitelya_dverey_labirinta.jpg",
+    "artist": "Alisa",
+    "album": "Puls khranitelya dverey labirinta"
+  },
+  {
+    "file": "Alisa_-_Seychas_pozdnee_chem_ty_dumaesh.jpg",
+    "artist": "Alisa",
+    "album": "Seychas pozdnee, chem ty dumaesh"
+  },
+  {
+    "file": "Alisa_-_Shestoy_Lesnichiy.jpg",
+    "artist": "Alisa",
+    "album": "Shestoy Lesnichiy"
+  },
+  {
+    "file": "Alisa_-_Solntsevorot.jpg",
+    "artist": "Alisa",
+    "album": "Solntsevorot"
+  },
+  {
+    "file": "Alisa_-_Stat_Severa.jpg",
+    "artist": "Alisa",
+    "album": "Stat Severa"
+  },
+  {
+    "file": "Alisa_-_Tantsevat.jpg",
+    "artist": "Alisa",
+    "album": "Tantsevat"
+  },
+  {
+    "file": "Alyans_-_Sdelano_v_belom.jpg",
+    "artist": "Alyans",
+    "album": "Sdelano v belom"
+  },
+  {
+    "file": "Amatory_-_Neizbezhnost.jpg",
+    "artist": "Amatory",
+    "album": "Neizbezhnost"
+  },
+  {
+    "file": "Angel_nebes_-_Angel_nebes.jpg",
+    "artist": "Angel Nebes",
+    "album": "Angel nebes"
+  },
+  {
+    "file": "Animatsiya_-_Animatsiya.jpg",
+    "artist": "Animatsiya",
+    "album": "Animatsiya"
+  },
+  {
+    "file": "Animatsiya_-_Rodina.jpg",
+    "artist": "Animatsiya",
+    "album": "Rodina"
+  },
+  {
+    "file": "Antitela_-_Antitela.jpg",
+    "artist": "Antitela",
+    "album": "Antitela"
+  },
+  {
+    "file": "Antitela_-_HELLO.jpg",
+    "artist": "Antitela",
+    "album": "HELLO"
+  },
+  {
+    "file": "Antitela_-_Vse_krasivo.jpg",
+    "artist": "Antitela",
+    "album": "Vse krasivo"
+  },
+  {
+    "file": "Ariya_-_Armageddon.jpg",
+    "artist": "Ariya",
+    "album": "Armageddon"
+  },
+  {
+    "file": "Ariya_-_Cherez_vse_vremena.jpg",
+    "artist": "Ariya",
+    "album": "Cherez vse vremena"
+  },
+  {
+    "file": "Ariya_-_Feniks.jpg",
+    "artist": "Ariya",
+    "album": "Feniks"
+  },
+  {
+    "file": "Ariya_-_Generator_zla.jpg",
+    "artist": "Ariya",
+    "album": "Generator zla"
+  },
+  {
+    "file": "Ariya_-_Geroy_asfalta.jpg",
+    "artist": "Ariya",
+    "album": "Geroy asfalta"
+  },
+  {
+    "file": "Ariya_-_Igra_s_ognyom.jpg",
+    "artist": "Ariya",
+    "album": "Igra s ognyom"
+  },
+  {
+    "file": "Ariya_-_Khimera.jpg",
+    "artist": "Ariya",
+    "album": "Khimera"
+  },
+  {
+    "file": "Ariya_-_Kreschenie_ognyom.jpg",
+    "artist": "Ariya",
+    "album": "Kreschenie ognyom"
+  },
+  {
+    "file": "Ariya_-_Krov_za_krov.jpg",
+    "artist": "Ariya",
+    "album": "Krov za krov"
+  },
+  {
+    "file": "Ariya_-_Maniya_velichiya.jpg",
+    "artist": "Ariya",
+    "album": "Maniya velichiya"
+  },
+  {
+    "file": "Ariya_-_Noch_koroche_dnya.jpg",
+    "artist": "Ariya",
+    "album": "Noch koroche dnya"
+  },
+  {
+    "file": "Ariya_-_Proklyate_morey.jpg",
+    "artist": "Ariya",
+    "album": "Proklyate morey"
+  },
+  {
+    "file": "Ariya_-_S_kem_ty.jpg",
+    "artist": "Ariya",
+    "album": "S kem ty"
+  },
+  {
+    "file": "Astra_-_Astra.jpg",
+    "artist": "Astra",
+    "album": "Astra"
+  },
+  {
+    "file": "Auktsion_-_Doroga.jpg",
+    "artist": "Auktsion",
+    "album": "Doroga"
+  },
+  {
+    "file": "Auktsion_-_Ptitsa.jpg",
+    "artist": "Auktsion",
+    "album": "Ptitsa"
+  },
+  {
+    "file": "Auktsion_-_Tak_ya_stal_predatelem.jpg",
+    "artist": "Auktsion",
+    "album": "Tak ya stal predatelem"
+  },
+  {
+    "file": "Auktsion_-_V_Bagdade_vsyo_spokoyno.jpg",
+    "artist": "Auktsion",
+    "album": "V Bagdade vsyo spokoyno"
+  },
+  {
+    "file": "Auktsion_-_Vernis_v_Sorrento.jpg",
+    "artist": "Auktsion",
+    "album": "Vernis v Sorrento"
+  },
+  {
+    "file": "Auktsion_-_Zhilets_vershin.jpg",
+    "artist": "Auktsion",
+    "album": "Zhilets vershin"
+  },
+  {
+    "file": "Autkast_-_Autkast.jpg",
+    "artist": "Autkast",
+    "album": "Autkast"
+  },
+  {
+    "file": "B.t.r_-_BTR.jpg",
+    "artist": "B.t.r",
+    "album": "BTR"
+  },
+  {
+    "file": "Bagrovy_U012d_Fantomas_-_Bagrovyy_Fantomas.jpg",
+    "artist": "Bagrovyy Fantomas",
+    "album": "Bagrovyy Fantomas"
+  },
+  {
+    "file": "Beautiful_boys_-_Beautiful_Boys.jpg",
+    "artist": "Beautiful Boys",
+    "album": "Beautiful Boys"
+  },
+  {
+    "file": "Beautiful_boys_-_Mechty.jpg",
+    "artist": "Beautiful Boys",
+    "album": "Mechty"
+  },
+  {
+    "file": "Belki_na_akatsii_-_Belki_na_akatsii.jpg",
+    "artist": "Belki Na Akatsii",
+    "album": "Belki na akatsii"
+  },
+  {
+    "file": "Ber-lin_-_Ber_lin.jpg",
+    "artist": "Ber-lin",
+    "album": "Ber lin"
+  },
+  {
+    "file": "Bez_b_-_Bez_B.jpg",
+    "artist": "Bez B",
+    "album": "Bez B"
+  },
+  {
+    "file": "Bez_b_-_Dalshe.jpg",
+    "artist": "Bez B",
+    "album": "Dalshe"
+  },
+  {
+    "file": "Birtman_-_Birtman.jpg",
+    "artist": "Birtman",
+    "album": "Birtman"
+  },
+  {
+    "file": "Birtman_-_Rok.jpg",
+    "artist": "Birtman",
+    "album": "Rok"
+  },
+  {
+    "file": "Blondinka_ksyu_-_Blondinka_ksyu.jpg",
+    "artist": "Blondinka Ksyu",
+    "album": "Blondinka ksyu"
+  },
+  {
+    "file": "Blondinka_ksyu_-_OMG.jpg",
+    "artist": "Blondinka Ksyu",
+    "album": "OMG"
+  },
+  {
+    "file": "Bobry_-_Bobry.jpg",
+    "artist": "Bobry",
+    "album": "Bobry"
+  },
+  {
+    "file": "Borisovski_U012d_trakt_-_Borisovskiy_trakt.jpg",
+    "artist": "Borisovskiy Trakt",
+    "album": "Borisovskiy trakt"
+  },
+  {
+    "file": "Branimir_-_Branimir.jpg",
+    "artist": "Branimir",
+    "album": "Branimir"
+  },
+  {
+    "file": "Catharsis_-_Catharsis.jpg",
+    "artist": "Catharsis",
+    "album": "Catharsis"
+  },
+  {
+    "file": "Catharsis_-_Imago.jpg",
+    "artist": "Catharsis",
+    "album": "Imago"
+  },
+  {
+    "file": "Catharsis_-_Proles_Florum.jpg",
+    "artist": "Catharsis",
+    "album": "Proles Florum"
+  },
+  {
+    "file": "Catharsis_-_Svetlyy_Albom.jpg",
+    "artist": "Catharsis",
+    "album": "Svetlyy Albom"
+  },
+  {
+    "file": "Ch_U00ebrny_U012d_kofe_-_Perestupi_porog.jpg",
+    "artist": "Chyornyy Kofe",
+    "album": "Perestupi porog"
+  },
+  {
+    "file": "Ch_U00ebrny_U012d_lukich_-_Konchilis_patrony.jpg",
+    "artist": "Chyornyy Lukich",
+    "album": "Konchilis patrony"
+  },
+  {
+    "file": "Ch_U00ebrny_U012d_obelisk_-_Eschyo_odin_den.jpg",
+    "artist": "Chyornyy Obelisk",
+    "album": "Eschyo odin den"
+  },
+  {
+    "file": "Ch_U00ebrny_U012d_obelisk_-_Nervy.jpg",
+    "artist": "Chyornyy Obelisk",
+    "album": "Nervy"
+  },
+  {
+    "file": "Ch_U00ebrny_U012d_obelisk_-_Pepel.jpg",
+    "artist": "Chyornyy Obelisk",
+    "album": "Pepel"
+  },
+  {
+    "file": "Ch_U00ebrny_U012d_obelisk_-_Stena.jpg",
+    "artist": "Chyornyy Obelisk",
+    "album": "Stena"
+  },
+  {
+    "file": "Ch_U00ebrny_U012d_obelisk_-_Ya_ostayus.jpg",
+    "artist": "Chyornyy Obelisk",
+    "album": "Ya ostayus"
+  },
+  {
+    "file": "Ch_U00ebrny_U012d_obelisk_-_Zelyonyy_albom.jpg",
+    "artist": "Chyornyy Obelisk",
+    "album": "Zelyonyy albom"
+  },
+  {
+    "file": "Cha_U012df_-_48.jpg",
+    "artist": "Chayf",
+    "album": "48"
+  },
+  {
+    "file": "Cha_U012df_-_Chetvyortyy_stul.jpg",
+    "artist": "Chayf",
+    "album": "Chetvyortyy stul"
+  },
+  {
+    "file": "Cha_U012df_-_Davay_vernyomsya.jpg",
+    "artist": "Chayf",
+    "album": "Davay vernyomsya"
+  },
+  {
+    "file": "Cha_U012df_-_Dermontin.jpg",
+    "artist": "Chayf",
+    "album": "Dermontin"
+  },
+  {
+    "file": "Cha_U012df_-_Deti_gor.jpg",
+    "artist": "Chayf",
+    "album": "Deti gor"
+  },
+  {
+    "file": "Cha_U012df_-_Dulya_s_makom.jpg",
+    "artist": "Chayf",
+    "album": "Dulya s makom"
+  },
+  {
+    "file": "Cha_U012df_-_Kino_vino_i_domino.jpg",
+    "artist": "Chayf",
+    "album": "Kino vino i domino"
+  },
+  {
+    "file": "Cha_U012df_-_Ne_beda.jpg",
+    "artist": "Chayf",
+    "album": "Ne beda"
+  },
+  {
+    "file": "Cha_U012df_-_Oranzhevoe_nastroenie.jpg",
+    "artist": "Chayf",
+    "album": "Oranzhevoe nastroenie"
+  },
+  {
+    "file": "Cha_U012df_-_Ot_sebya.jpg",
+    "artist": "Chayf",
+    "album": "Ot sebya"
+  },
+  {
+    "file": "Cha_U012df_-_Realnyy_mir.jpg",
+    "artist": "Chayf",
+    "album": "Realnyy mir"
+  },
+  {
+    "file": "Cha_U012df_-_Shekogali.jpg",
+    "artist": "Chayf",
+    "album": "Shekogali"
+  },
+  {
+    "file": "Cha_U012df_-_Simpatii.jpg",
+    "artist": "Chayf",
+    "album": "Simpatii"
+  },
+  {
+    "file": "Cha_U012df_-_Slova_na_bumage.jpg",
+    "artist": "Chayf",
+    "album": "Slova na bumage"
+  },
+  {
+    "file": "Cha_U012df_-_Vremya_ne_zhdyot.jpg",
+    "artist": "Chayf",
+    "album": "Vremya ne zhdyot"
+  },
+  {
+    "file": "Cha_U012df_-_Zhizn_v_rozovom_dymu.jpg",
+    "artist": "Chayf",
+    "album": "Zhizn v rozovom dymu"
+  },
+  {
+    "file": "Chizh_i_ko_-_Bombardirovschiki.jpg",
+    "artist": "Chizh I Ko",
+    "album": "Bombardirovschiki"
+  },
+  {
+    "file": "Chizh_i_ko_-_Brand.jpg",
+    "artist": "Chizh I Ko",
+    "album": "Brand"
+  },
+  {
+    "file": "Chizh_i_ko_-_Chizh.jpg",
+    "artist": "Chizh I Ko",
+    "album": "Chizh"
+  },
+  {
+    "file": "Chizh_i_ko_-_Chizh_Co.jpg",
+    "artist": "Chizh I Ko",
+    "album": "Chizh & Co"
+  },
+  {
+    "file": "Chizh_i_ko_-_O_lyubvi.jpg",
+    "artist": "Chizh I Ko",
+    "album": "O lyubvi"
+  },
+  {
+    "file": "Chizh_i_ko_-_Perekryostok.jpg",
+    "artist": "Chizh I Ko",
+    "album": "Perekryostok"
+  },
+  {
+    "file": "Da_U012dte_dva_-_Dayte_dva.jpg",
+    "artist": "Dayte Dva",
+    "album": "Dayte dva"
+  },
+  {
+    "file": "Dedovski_U012d_sviter_-_Dedovskiy_sviter.jpg",
+    "artist": "Dedovskiy Sviter",
+    "album": "Dedovskiy sviter"
+  },
+  {
+    "file": "Deform_-_Deform.jpg",
+    "artist": "Deform",
+    "album": "Deform"
+  },
+  {
+    "file": "Dekabr_-_Dekabr.jpg",
+    "artist": "Dekabr",
+    "album": "Dekabr"
+  },
+  {
+    "file": "Delfin_-_442.jpg",
+    "artist": "Delfin",
+    "album": "442"
+  },
+  {
+    "file": "Delfin_-_520.jpg",
+    "artist": "Delfin",
+    "album": "520"
+  },
+  {
+    "file": "Delfin_-_Andrey.jpg",
+    "artist": "Delfin",
+    "album": "Andrey"
+  },
+  {
+    "file": "Delfin_-_Delfin.jpg",
+    "artist": "Delfin",
+    "album": "Delfin"
+  },
+  {
+    "file": "Delfin_-_Glubina.jpg",
+    "artist": "Delfin",
+    "album": "Glubina"
+  },
+  {
+    "file": "Delfin_-_Kray.jpg",
+    "artist": "Delfin",
+    "album": "Kray"
+  },
+  {
+    "file": "Delfin_-_Ne_v_fokuse.jpg",
+    "artist": "Delfin",
+    "album": "Ne v fokuse"
+  },
+  {
+    "file": "Delfin_-_Suschestvo.jpg",
+    "artist": "Delfin",
+    "album": "Suschestvo"
+  },
+  {
+    "file": "Delfin_-_Tkani.jpg",
+    "artist": "Delfin",
+    "album": "Tkani"
+  },
+  {
+    "file": "Delfin_-_Yunost.jpg",
+    "artist": "Delfin",
+    "album": "Yunost"
+  },
+  {
+    "file": "Delfin_-_Zvezda.jpg",
+    "artist": "Delfin",
+    "album": "Zvezda"
+  },
+  {
+    "file": "Digimortal_-_Kletki.jpg",
+    "artist": "Digimortal",
+    "album": "Kletki"
+  },
+  {
+    "file": "Dio._Filmy_-_Dio_Filmy.jpg",
+    "artist": "Dio. Filmy",
+    "album": "Dio Filmy"
+  },
+  {
+    "file": "Dmts_-_DMTs.jpg",
+    "artist": "Dmts",
+    "album": "DMTs"
+  },
+  {
+    "file": "Drummatix_-_Drummatix.jpg",
+    "artist": "Drummatix",
+    "album": "Drummatix"
+  },
+  {
+    "file": "Durno_U012d_vkus_-_Durnoy_vkus.jpg",
+    "artist": "Durnoy Vkus",
+    "album": "Durnoy vkus"
+  },
+  {
+    "file": "E2_znakomy_-_E2_znakomy.jpg",
+    "artist": "E2 Znakomy",
+    "album": "E2 znakomy"
+  },
+  {
+    "file": "Ekaterina_Yashnikova_-_Golos.jpg",
+    "artist": "Ekaterina Yashnikova",
+    "album": "Golos"
+  },
+  {
+    "file": "Ekaterina_Yashnikova_-_Yashnikova.jpg",
+    "artist": "Ekaterina Yashnikova",
+    "album": "Yashnikova"
+  },
+  {
+    "file": "Evil_not_alone_-_Evil_Not_Alone.jpg",
+    "artist": "Evil Not Alone",
+    "album": "Evil Not Alone"
+  },
+  {
+    "file": "F.P.G_-_F.P.G..jpg",
+    "artist": "F.p.g",
+    "album": "F.P.G."
+  },
+  {
+    "file": "G._D._R_-_GDR.jpg",
+    "artist": "G. D. R",
+    "album": "GDR"
+  },
+  {
+    "file": "Gde_fantom_-_Gde_fantom.jpg",
+    "artist": "Gde Fantom",
+    "album": "Gde fantom"
+  },
+  {
+    "file": "Gde_fantom_-_Prizrak.jpg",
+    "artist": "Gde Fantom",
+    "album": "Prizrak"
+  },
+  {
+    "file": "God_zmei_-_God_zmei.jpg",
+    "artist": "God Zmei",
+    "album": "God zmei"
+  },
+  {
+    "file": "God_zmei_-_Seks_i_rok_n_roll.jpg",
+    "artist": "God Zmei",
+    "album": "Seks i rok n roll"
+  },
+  {
+    "file": "Golos_omeriki_-_Golos_Omeriki.jpg",
+    "artist": "Golos Omeriki",
+    "album": "Golos Omeriki"
+  },
+  {
+    "file": "Grinders_-_Grinders.jpg",
+    "artist": "Grinders",
+    "album": "Grinders"
+  },
+  {
+    "file": "Gromyka_-_Gromyka.jpg",
+    "artist": "Gromyka",
+    "album": "Gromyka"
+  },
+  {
+    "file": "Gudta_U012dms_-_Gudtayms.jpg",
+    "artist": "Gudtayms",
+    "album": "Gudtayms"
+  },
+  {
+    "file": "Igor_rasteryaev_-_Russkaya_doroga.jpg",
+    "artist": "Igor Rasteryaev",
+    "album": "Russkaya doroga"
+  },
+  {
+    "file": "Igor_rasteryaev_-_Zvonar.jpg",
+    "artist": "Igor Rasteryaev",
+    "album": "Zvonar"
+  },
+  {
+    "file": "Inkognito_-_Inkognito.jpg",
+    "artist": "Inkognito",
+    "album": "Inkognito"
+  },
+  {
+    "file": "Instruktsiya_po_vyzhivaniyu_-_Instruktsiya_po_vyzhivaniyu.jpg",
+    "artist": "Instruktsiya Po Vyzhivaniyu",
+    "album": "Instruktsiya po vyzhivaniyu"
+  },
+  {
+    "file": "Iostra_-_Iostra.jpg",
+    "artist": "Iostra",
+    "album": "Iostra"
+  },
+  {
+    "file": "Kalinov_Most_-_Darza.jpg",
+    "artist": "Kalinov Most",
+    "album": "Darza"
+  },
+  {
+    "file": "Kalinov_Most_-_Oruzhie.jpg",
+    "artist": "Kalinov Most",
+    "album": "Oruzhie"
+  },
+  {
+    "file": "Kalinov_Most_-_Poyas_Ulchi.jpg",
+    "artist": "Kalinov Most",
+    "album": "Poyas Ulchi"
+  },
+  {
+    "file": "Kalinov_Most_-_Ruda.jpg",
+    "artist": "Kalinov Most",
+    "album": "Ruda"
+  },
+  {
+    "file": "Kalinov_Most_-_Serdtse.jpg",
+    "artist": "Kalinov Most",
+    "album": "Serdtse"
+  },
+  {
+    "file": "Kalinov_Most_-_Traven.jpg",
+    "artist": "Kalinov Most",
+    "album": "Traven"
+  },
+  {
+    "file": "Kalinov_Most_-_Uzaren.jpg",
+    "artist": "Kalinov Most",
+    "album": "Uzaren"
+  },
+  {
+    "file": "Kalinov_Most_-_Volnitsa.jpg",
+    "artist": "Kalinov Most",
+    "album": "Volnitsa"
+  },
+  {
+    "file": "Kalinov_Most_-_Vyvoroten.jpg",
+    "artist": "Kalinov Most",
+    "album": "Vyvoroten"
+  },
+  {
+    "file": "Kalinov_Most_-_Zhivaya_kollektsiya.jpg",
+    "artist": "Kalinov Most",
+    "album": "Zhivaya kollektsiya"
+  },
+  {
+    "file": "Kazuskoma_-_Kazuskoma.jpg",
+    "artist": "Kazuskoma",
+    "album": "Kazuskoma"
+  },
+  {
+    "file": "Khimera_-_Khimera.jpg",
+    "artist": "Khimera",
+    "album": "Khimera"
+  },
+  {
+    "file": "Kino_-_45.jpg",
+    "artist": "Kino",
+    "album": "45"
+  },
+  {
+    "file": "Kino_-_46.jpg",
+    "artist": "Kino",
+    "album": "46"
+  },
+  {
+    "file": "Kino_-_Chyornyy_albom.jpg",
+    "artist": "Kino",
+    "album": "Chyornyy albom"
+  },
+  {
+    "file": "Kino_-_Gruppa_krovi.jpg",
+    "artist": "Kino",
+    "album": "Gruppa krovi"
+  },
+  {
+    "file": "Kino_-_Nachalnik_Kamchatki.jpg",
+    "artist": "Kino",
+    "album": "Nachalnik Kamchatki"
+  },
+  {
+    "file": "Kino_-_Noch.jpg",
+    "artist": "Kino",
+    "album": "Noch"
+  },
+  {
+    "file": "Kino_-_Zvezda_po_imeni_Solntse.jpg",
+    "artist": "Kino",
+    "album": "Zvezda po imeni Solntse"
+  },
+  {
+    "file": "Kipelov_-_Put_naverkh.jpg",
+    "artist": "Kipelov",
+    "album": "Put naverkh"
+  },
+  {
+    "file": "Kipelov_-_Reki_vremyon.jpg",
+    "artist": "Kipelov",
+    "album": "Reki vremyon"
+  },
+  {
+    "file": "Kipelov_-_Zhit_vopreki.jpg",
+    "artist": "Kipelov",
+    "album": "Zhit vopreki"
+  },
+  {
+    "file": "Kipelov_-_Zvyozdy_i_kresty.jpg",
+    "artist": "Kipelov",
+    "album": "Zvyozdy i kresty"
+  },
+  {
+    "file": "Klyuchevaya_-_Klyuchevaya.jpg",
+    "artist": "Klyuchevaya",
+    "album": "Klyuchevaya"
+  },
+  {
+    "file": "Knyazz_-_Predvestnik.jpg",
+    "artist": "Knyazz",
+    "album": "Predvestnik"
+  },
+  {
+    "file": "Knyazz_-_Tayna.jpg",
+    "artist": "Knyazz",
+    "album": "Tayna"
+  },
+  {
+    "file": "Kollize_U012d_-_Kollizey.jpg",
+    "artist": "Kollizey",
+    "album": "Kollizey"
+  },
+  {
+    "file": "Konets_filma_-_Konets_filma.jpg",
+    "artist": "Konets Filma",
+    "album": "Konets filma"
+  },
+  {
+    "file": "Konets_solnechnykh_dne_U012d_-_Konets_solnechnykh_dney.jpg",
+    "artist": "Konets Solnechnykh Dney",
+    "album": "Konets solnechnykh dney"
+  },
+  {
+    "file": "Konstantin_nikolski_U012d_-_Moy_drug.jpg",
+    "artist": "Konstantin Nikolskiy",
+    "album": "Moy drug"
+  },
+  {
+    "file": "Konstantin_nikolski_U012d_-_Muzykant.jpg",
+    "artist": "Konstantin Nikolskiy",
+    "album": "Muzykant"
+  },
+  {
+    "file": "Konstantin_nikolski_U012d_-_Odin_vzglyad_nazad.jpg",
+    "artist": "Konstantin Nikolskiy",
+    "album": "Odin vzglyad nazad"
+  },
+  {
+    "file": "Korroziya_metalla_-_Kannibal.jpg",
+    "artist": "Korroziya Metalla",
+    "album": "Kannibal"
+  },
+  {
+    "file": "Korroziya_metalla_-_Orden_satany.jpg",
+    "artist": "Korroziya Metalla",
+    "album": "Orden satany"
+  },
+  {
+    "file": "Korroziya_metalla_-_Sadizm.jpg",
+    "artist": "Korroziya Metalla",
+    "album": "Sadizm"
+  },
+  {
+    "file": "Koshki_jam_-_Koshki_jam.jpg",
+    "artist": "Koshki Jam",
+    "album": "Koshki jam"
+  },
+  {
+    "file": "Krama_-_Krama.jpg",
+    "artist": "Krama",
+    "album": "Krama"
+  },
+  {
+    "file": "Krasnye_zvezdy_-_Krasnye_zvezdy.jpg",
+    "artist": "Krasnye Zvezdy",
+    "album": "Krasnye zvezdy"
+  },
+  {
+    "file": "Krematori_U012d_-_Amsterdam.jpg",
+    "artist": "Krematoriy",
+    "album": "Amsterdam"
+  },
+  {
+    "file": "Krematori_U012d_-_Botanika.jpg",
+    "artist": "Krematoriy",
+    "album": "Botanika"
+  },
+  {
+    "file": "Krematori_U012d_-_Chemodan_Prezidenta.jpg",
+    "artist": "Krematoriy",
+    "album": "Chemodan Prezidenta"
+  },
+  {
+    "file": "Krematori_U012d_-_Dvoynoy_albom.jpg",
+    "artist": "Krematoriy",
+    "album": "Dvoynoy albom"
+  },
+  {
+    "file": "Krematori_U012d_-_Illyuzornyy_mir.jpg",
+    "artist": "Krematoriy",
+    "album": "Illyuzornyy mir"
+  },
+  {
+    "file": "Krematori_U012d_-_Klubnika_so_ldom.jpg",
+    "artist": "Krematoriy",
+    "album": "Klubnika so ldom"
+  },
+  {
+    "file": "Krematori_U012d_-_Koma.jpg",
+    "artist": "Krematoriy",
+    "album": "Koma"
+  },
+  {
+    "file": "Krematori_U012d_-_Krematoriy_II.jpg",
+    "artist": "Krematoriy",
+    "album": "Krematoriy II"
+  },
+  {
+    "file": "Krematori_U012d_-_Lyudi_nevidimki.jpg",
+    "artist": "Krematoriy",
+    "album": "Lyudi nevidimki"
+  },
+  {
+    "file": "Krematori_U012d_-_Mifologiya.jpg",
+    "artist": "Krematoriy",
+    "album": "Mifologiya"
+  },
+  {
+    "file": "Krematori_U012d_-_Rok_n_roll.jpg",
+    "artist": "Krematoriy",
+    "album": "Rok n roll"
+  },
+  {
+    "file": "Krematori_U012d_-_Sladkiy_Elvis.jpg",
+    "artist": "Krematoriy",
+    "album": "Sladkiy Elvis"
+  },
+  {
+    "file": "Krematori_U012d_-_Tango_na_oblake.jpg",
+    "artist": "Krematoriy",
+    "album": "Tango na oblake"
+  },
+  {
+    "file": "Krematori_U012d_-_Tekilovye_sny.jpg",
+    "artist": "Krematoriy",
+    "album": "Tekilovye sny"
+  },
+  {
+    "file": "Krematori_U012d_-_Tri_istochnika.jpg",
+    "artist": "Krematoriy",
+    "album": "Tri istochnika"
+  },
+  {
+    "file": "Krematori_U012d_-_Vinnye_memuary.jpg",
+    "artist": "Krematoriy",
+    "album": "Vinnye memuary"
+  },
+  {
+    "file": "Krematori_U012d_-_Zombi.jpg",
+    "artist": "Krematoriy",
+    "album": "Zombi"
+  },
+  {
+    "file": "Kruiz_-_Kruiz.jpg",
+    "artist": "Kruiz",
+    "album": "Kruiz"
+  },
+  {
+    "file": "Kruiz_-_Kruiz_1.jpg",
+    "artist": "Kruiz",
+    "album": "Kruiz 1"
+  },
+  {
+    "file": "Lampasy_-_Lampasy.jpg",
+    "artist": "Lampasy",
+    "album": "Lampasy"
+  },
+  {
+    "file": "Landyshi_-_Landyshi.jpg",
+    "artist": "Landyshi",
+    "album": "Landyshi"
+  },
+  {
+    "file": "Lascala_-_Veter.jpg",
+    "artist": "Lascala",
+    "album": "Veter"
+  },
+  {
+    "file": "Legion_-_Legion.jpg",
+    "artist": "Legion",
+    "album": "Legion"
+  },
+  {
+    "file": "Linda_-_Pesni_tibetskikh_lam.jpg",
+    "artist": "Linda",
+    "album": "Pesni tibetskikh lam"
+  },
+  {
+    "file": "Linda_-_Platsenta.jpg",
+    "artist": "Linda",
+    "album": "Platsenta"
+  },
+  {
+    "file": "Linda_-_Tsepi_i_koltsa.jpg",
+    "artist": "Linda",
+    "album": "Tsepi i koltsa"
+  },
+  {
+    "file": "Linda_-_Vorona.jpg",
+    "artist": "Linda",
+    "album": "Vorona"
+  },
+  {
+    "file": "Louna_-_Sdelay_gromche.jpg",
+    "artist": "Louna",
+    "album": "Sdelay gromche"
+  },
+  {
+    "file": "MPTRI_-_MPTRI.jpg",
+    "artist": "Mptri",
+    "album": "MPTRI"
+  },
+  {
+    "file": "Magnitnaya_anomaliya_-_Magnitnaya_anomaliya.jpg",
+    "artist": "Magnitnaya Anomaliya",
+    "album": "Magnitnaya anomaliya"
+  },
+  {
+    "file": "Mango-mango_-_Mango-mango.jpg",
+    "artist": "Mango-mango",
+    "album": "Mango-mango"
+  },
+  {
+    "file": "Mara_-_Mara.jpg",
+    "artist": "Mara",
+    "album": "Mara"
+  },
+  {
+    "file": "Marliny_-_Marliny.jpg",
+    "artist": "Marliny",
+    "album": "Marliny"
+  },
+  {
+    "file": "Marsu_nuzhny_lyubovniki_-_Marsu_nuzhny_lyubovniki.jpg",
+    "artist": "Marsu Nuzhny Lyubovniki",
+    "album": "Marsu nuzhny lyubovniki"
+  },
+  {
+    "file": "Masha_i_medvedi_-_Bez_tebya.jpg",
+    "artist": "Masha I Medvedi",
+    "album": "Bez tebya"
+  },
+  {
+    "file": "Masha_i_medvedi_-_Masyanya.jpg",
+    "artist": "Masha I Medvedi",
+    "album": "Masyanya"
+  },
+  {
+    "file": "Masha_i_medvedi_-_Zemlya.jpg",
+    "artist": "Masha I Medvedi",
+    "album": "Zemlya"
+  },
+  {
+    "file": "Master_-_Master.jpg",
+    "artist": "Master",
+    "album": "Master"
+  },
+  {
+    "file": "Master_-_Pesni_myortvykh.jpg",
+    "artist": "Master",
+    "album": "Pesni myortvykh"
+  },
+  {
+    "file": "Master_-_S_petlyoy_na_shee.jpg",
+    "artist": "Master",
+    "album": "S petlyoy na shee"
+  },
+  {
+    "file": "Master_-_Talk_of_the_Devil.jpg",
+    "artist": "Master",
+    "album": "Talk of the Devil"
+  },
+  {
+    "file": "Megamozg_-_Megamozg.jpg",
+    "artist": "Megamozg",
+    "album": "Megamozg"
+  },
+  {
+    "file": "Megapolis_-_Supertango.jpg",
+    "artist": "Megapolis",
+    "album": "Supertango"
+  },
+  {
+    "file": "Megapolis_-_Utro.jpg",
+    "artist": "Megapolis",
+    "album": "Utro"
+  },
+  {
+    "file": "Mekhanicheski_U012d_p_U00ebs_-_Mekhanicheskiy_pyos.jpg",
+    "artist": "Mekhanicheskiy Pyos",
+    "album": "Mekhanicheskiy pyos"
+  },
+  {
+    "file": "Melnitsa_-_Alkhimiya.jpg",
+    "artist": "Melnitsa",
+    "album": "Alkhimiya"
+  },
+  {
+    "file": "Melnitsa_-_Angelofreniya.jpg",
+    "artist": "Melnitsa",
+    "album": "Angelofreniya"
+  },
+  {
+    "file": "Melnitsa_-_Doroga_sna.jpg",
+    "artist": "Melnitsa",
+    "album": "Doroga sna"
+  },
+  {
+    "file": "Melnitsa_-_Khimera.jpg",
+    "artist": "Melnitsa",
+    "album": "Khimera"
+  },
+  {
+    "file": "Melnitsa_-_Pereval.jpg",
+    "artist": "Melnitsa",
+    "album": "Pereval"
+  },
+  {
+    "file": "Melnitsa_-_Zov_krovi.jpg",
+    "artist": "Melnitsa",
+    "album": "Zov krovi"
+  },
+  {
+    "file": "Mertvye_osy_-_Mertvye_osy.jpg",
+    "artist": "Mertvye Osy",
+    "album": "Mertvye osy"
+  },
+  {
+    "file": "Mimo_vselenno_U012d_-_Mimo_vselennoy.jpg",
+    "artist": "Mimo Vselennoy",
+    "album": "Mimo vselennoy"
+  },
+  {
+    "file": "Molchat_doma_-_Belaya_polosa.jpg",
+    "artist": "Molchat Doma",
+    "album": "Belaya polosa"
+  },
+  {
+    "file": "Molchat_doma_-_Etazhi.jpg",
+    "artist": "Molchat Doma",
+    "album": "Etazhi"
+  },
+  {
+    "file": "Molchat_doma_-_Monument.jpg",
+    "artist": "Molchat Doma",
+    "album": "Monument"
+  },
+  {
+    "file": "Molchat_doma_-_S_krysh_nashikh_domov.jpg",
+    "artist": "Molchat Doma",
+    "album": "S krysh nashikh domov"
+  },
+  {
+    "file": "Monti_mekhanik_-_Monti_Mekhanik.jpg",
+    "artist": "Monti Mekhanik",
+    "album": "Monti Mekhanik"
+  },
+  {
+    "file": "Moralny_U012d_kodeks_-_Gibkiy_stan.jpg",
+    "artist": "Moralnyy Kodeks",
+    "album": "Gibkiy stan"
+  },
+  {
+    "file": "Moralny_U012d_kodeks_-_Slavyanskie_tantsy.jpg",
+    "artist": "Moralnyy Kodeks",
+    "album": "Slavyanskie tantsy"
+  },
+  {
+    "file": "Moralny_U012d_kodeks_-_Ya_vybirayu_tebya.jpg",
+    "artist": "Moralnyy Kodeks",
+    "album": "Ya vybirayu tebya"
+  },
+  {
+    "file": "Motorama_-_Alps.jpg",
+    "artist": "Motorama",
+    "album": "Alps"
+  },
+  {
+    "file": "Motorama_-_Calendar.jpg",
+    "artist": "Motorama",
+    "album": "Calendar"
+  },
+  {
+    "file": "Motorama_-_Dialogues.jpg",
+    "artist": "Motorama",
+    "album": "Dialogues"
+  },
+  {
+    "file": "Motorama_-_Many_Nights.jpg",
+    "artist": "Motorama",
+    "album": "Many Nights"
+  },
+  {
+    "file": "Motorama_-_Poverty.jpg",
+    "artist": "Motorama",
+    "album": "Poverty"
+  },
+  {
+    "file": "Multfilmy_-_Multfilmy.jpg",
+    "artist": "Multfilmy",
+    "album": "Multfilmy"
+  },
+  {
+    "file": "Nakonechny_U012d_-_Nakonechnyy.jpg",
+    "artist": "Nakonechnyy",
+    "album": "Nakonechnyy"
+  },
+  {
+    "file": "Nautilus_pompillius_-_Chuzhaya_zemlya.jpg",
+    "artist": "Nautilus Pompillius",
+    "album": "Chuzhaya zemlya"
+  },
+  {
+    "file": "Nautilus_pompillius_-_Knyaz_tishiny.jpg",
+    "artist": "Nautilus Pompillius",
+    "album": "Knyaz tishiny"
+  },
+  {
+    "file": "Nautilus_pompillius_-_Krylya.jpg",
+    "artist": "Nautilus Pompillius",
+    "album": "Krylya"
+  },
+  {
+    "file": "Nautilus_pompillius_-_Naugad.jpg",
+    "artist": "Nautilus Pompillius",
+    "album": "Naugad"
+  },
+  {
+    "file": "Nautilus_pompillius_-_Nevidimka.jpg",
+    "artist": "Nautilus Pompillius",
+    "album": "Nevidimka"
+  },
+  {
+    "file": "Nautilus_pompillius_-_Pereezd.jpg",
+    "artist": "Nautilus Pompillius",
+    "album": "Pereezd"
+  },
+  {
+    "file": "Nautilus_pompillius_-_Razluka.jpg",
+    "artist": "Nautilus Pompillius",
+    "album": "Razluka"
+  },
+  {
+    "file": "Nautilus_pompillius_-_Titanik.jpg",
+    "artist": "Nautilus Pompillius",
+    "album": "Titanik"
+  },
+  {
+    "file": "Nebo_zdes_-_Nebo_zdes.jpg",
+    "artist": "Nebo Zdes",
+    "album": "Nebo zdes"
+  },
+  {
+    "file": "Neil_sheri_-_Neil_Sheri.jpg",
+    "artist": "Neil Sheri",
+    "album": "Neil Sheri"
+  },
+  {
+    "file": "Neschastny_U012d_slucha_U012d_-_Tonnel_v_kontse_sveta.jpg",
+    "artist": "Neschastnyy Sluchay",
+    "album": "Tonnel v kontse sveta"
+  },
+  {
+    "file": "Neversmile_-_Neversmile.jpg",
+    "artist": "Neversmile",
+    "album": "Neversmile"
+  },
+  {
+    "file": "Obe-rek_-_Obe_Rek.jpg",
+    "artist": "Obe-rek",
+    "album": "Obe Rek"
+  },
+  {
+    "file": "Obekt_nasmeshek_-_Glasnost.jpg",
+    "artist": "Obekt Nasmeshek",
+    "album": "Glasnost"
+  },
+  {
+    "file": "Obekt_nasmeshek_-_Obekt_nasmeshek.jpg",
+    "artist": "Obekt Nasmeshek",
+    "album": "Obekt nasmeshek"
+  },
+  {
+    "file": "Obekt_nasmeshek_-_Vot_i_vsya_lyubov.jpg",
+    "artist": "Obekt Nasmeshek",
+    "album": "Vot i vsya lyubov"
+  },
+  {
+    "file": "Olga_kormukhina_-_Moy_put.jpg",
+    "artist": "Olga Kormukhina",
+    "album": "Moy put"
+  },
+  {
+    "file": "Orgazm_Nostradamusa_-_Orgazm_Nostradamusa.jpg",
+    "artist": "Orgazm Nostradamusa",
+    "album": "Orgazm Nostradamusa"
+  },
+  {
+    "file": "Otava_U00cb_-_Chto_za_pesni.jpg",
+    "artist": "Otava Yo",
+    "album": "Chto za pesni"
+  },
+  {
+    "file": "Otto_dix_-_Anima.jpg",
+    "artist": "Otto Dix",
+    "album": "Anima"
+  },
+  {
+    "file": "Otto_dix_-_Ego.jpg",
+    "artist": "Otto Dix",
+    "album": "Ego"
+  },
+  {
+    "file": "Otto_dix_-_Resurrectio.jpg",
+    "artist": "Otto Dix",
+    "album": "Resurrectio"
+  },
+  {
+    "file": "Pasosh_-_Pasosh.jpg",
+    "artist": "Pasosh",
+    "album": "Pasosh"
+  },
+  {
+    "file": "Pavel_pikovski_U012d_-_Pikovskiy.jpg",
+    "artist": "Pavel Pikovskiy",
+    "album": "Pikovskiy"
+  },
+  {
+    "file": "Peremotka_-_Peremotka.jpg",
+    "artist": "Peremotka",
+    "album": "Peremotka"
+  },
+  {
+    "file": "Pilot_-_111.jpg",
+    "artist": "Pilot",
+    "album": "111"
+  },
+  {
+    "file": "Pilot_-_13.jpg",
+    "artist": "Pilot",
+    "album": "13"
+  },
+  {
+    "file": "Pilot_-_ChB.jpg",
+    "artist": "Pilot",
+    "album": "ChB"
+  },
+  {
+    "file": "Pilot_-_Dzhokonda.jpg",
+    "artist": "Pilot",
+    "album": "Dzhokonda"
+  },
+  {
+    "file": "Pilot_-_Izolyator.jpg",
+    "artist": "Pilot",
+    "album": "Izolyator"
+  },
+  {
+    "file": "Pilot_-_Kukushka.jpg",
+    "artist": "Pilot",
+    "album": "Kukushka"
+  },
+  {
+    "file": "Pilot_-_Nashe_nebo.jpg",
+    "artist": "Pilot",
+    "album": "Nashe nebo"
+  },
+  {
+    "file": "Pilot_-_Osen.jpg",
+    "artist": "Pilot",
+    "album": "Osen"
+  },
+  {
+    "file": "Pilot_-_Pandora.jpg",
+    "artist": "Pilot",
+    "album": "Pandora"
+  },
+  {
+    "file": "Pilot_-_Ryba_krot_i_svinya.jpg",
+    "artist": "Pilot",
+    "album": "Ryba krot i svinya"
+  },
+  {
+    "file": "Pilot_-_Skazka_o_Prygune_i_Skolzyaschem.jpg",
+    "artist": "Pilot",
+    "album": "Skazka o Prygune i Skolzyaschem"
+  },
+  {
+    "file": "Pilot_-_Sodruzhestvo.jpg",
+    "artist": "Pilot",
+    "album": "Sodruzhestvo"
+  },
+  {
+    "file": "Pilot_-_Voyna.jpg",
+    "artist": "Pilot",
+    "album": "Voyna"
+  },
+  {
+    "file": "Pitony_3000_-_Pitony_3000.jpg",
+    "artist": "Pitony 3000",
+    "album": "Pitony 3000"
+  },
+  {
+    "file": "Ploho_-_Fantomnye_chuvstva.jpg",
+    "artist": "Ploho",
+    "album": "Fantomnye chuvstva"
+  },
+  {
+    "file": "Ploho_-_Kogda_dusha_spit.jpg",
+    "artist": "Ploho",
+    "album": "Kogda dusha spit"
+  },
+  {
+    "file": "Pnevmoslon_-_Pnevmoslon.jpg",
+    "artist": "Pnevmoslon",
+    "album": "Pnevmoslon"
+  },
+  {
+    "file": "Polyusa_-_Sever.jpg",
+    "artist": "Polyusa",
+    "album": "Sever"
+  },
+  {
+    "file": "Polyusa_-_Yu.jpg",
+    "artist": "Polyusa",
+    "album": "Yu"
+  },
+  {
+    "file": "Pornofilmy_-_I.jpg",
+    "artist": "Pornofilmy",
+    "album": "I"
+  },
+  {
+    "file": "Pornofilmy_-_Pornofilmy.jpg",
+    "artist": "Pornofilmy",
+    "album": "Pornofilmy"
+  },
+  {
+    "file": "Pornofilmy_-_Rossiya_dlya_grustnykh.jpg",
+    "artist": "Pornofilmy",
+    "album": "Rossiya dlya grustnykh"
+  },
+  {
+    "file": "Port_812_-_Port_812.jpg",
+    "artist": "Port 812",
+    "album": "Port 812"
+  },
+  {
+    "file": "Posle_11_-_Noch.jpg",
+    "artist": "Posle 11",
+    "album": "Noch"
+  },
+  {
+    "file": "Posle_11_-_Posle_11.jpg",
+    "artist": "Posle 11",
+    "album": "Posle 11"
+  },
+  {
+    "file": "Poslednie_tanki_v_Parizhe_-_Poslednie_tanki_v_Parizhe.jpg",
+    "artist": "Poslednie Tanki V Parizhe",
+    "album": "Poslednie tanki v Parizhe"
+  },
+  {
+    "file": "Potomu_chto_-_Potomu_chto.jpg",
+    "artist": "Potomu Chto",
+    "album": "Potomu chto"
+  },
+  {
+    "file": "Potomu_chto_-_Svet.jpg",
+    "artist": "Potomu Chto",
+    "album": "Svet"
+  },
+  {
+    "file": "Radio_Chacha_-_Radio_Chacha.jpg",
+    "artist": "Radio Chacha",
+    "album": "Radio Chacha"
+  },
+  {
+    "file": "Ravanna_-_Ravanna.jpg",
+    "artist": "Ravanna",
+    "album": "Ravanna"
+  },
+  {
+    "file": "Rekord_orkestr_-_Rekord.jpg",
+    "artist": "Rekord Orkestr",
+    "album": "Rekord"
+  },
+  {
+    "file": "Rekord_orkestr_-_Rekord_Orkestr.jpg",
+    "artist": "Rekord Orkestr",
+    "album": "Rekord Orkestr"
+  },
+  {
+    "file": "Rok-atele_-_Rock_Atele.jpg",
+    "artist": "Rok-atele",
+    "album": "Rock Atele"
+  },
+  {
+    "file": "Rok-atele_-_Zamykaya_krug.jpg",
+    "artist": "Rok-atele",
+    "album": "Zamykaya krug"
+  },
+  {
+    "file": "Rozhdestvo_-_Rozhdestvo.jpg",
+    "artist": "Rozhdestvo",
+    "album": "Rozhdestvo"
+  },
+  {
+    "file": "Rozhdestvo_-_Ty_i_ya.jpg",
+    "artist": "Rozhdestvo",
+    "album": "Ty i ya"
+  },
+  {
+    "file": "Sansara_-_Nol.jpg",
+    "artist": "Sansara",
+    "album": "Nol"
+  },
+  {
+    "file": "Schenki_-_Schenki.jpg",
+    "artist": "Schenki",
+    "album": "Schenki"
+  },
+  {
+    "file": "Segodnyanochyu_-_Segodnyanochyu.jpg",
+    "artist": "Segodnyanochyu",
+    "album": "Segodnyanochyu"
+  },
+  {
+    "file": "Sekret_-_Sekret.jpg",
+    "artist": "Sekret",
+    "album": "Sekret"
+  },
+  {
+    "file": "Sekret_-_Ty_i_ya.jpg",
+    "artist": "Sekret",
+    "album": "Ty i ya"
+  },
+  {
+    "file": "Serga_-_Serga.jpg",
+    "artist": "Serga",
+    "album": "Serga"
+  },
+  {
+    "file": "Shokran_-_Ethereal.jpg",
+    "artist": "Shokran",
+    "album": "Ethereal"
+  },
+  {
+    "file": "Shokran_-_Sixth_Sense.jpg",
+    "artist": "Shokran",
+    "album": "Sixth Sense"
+  },
+  {
+    "file": "Skoty_-_Skoty.jpg",
+    "artist": "Skoty",
+    "album": "Skoty"
+  },
+  {
+    "file": "Skvortsy_Stepanova_-_Skvortsy_Stepanova.jpg",
+    "artist": "Skvortsy Stepanova",
+    "album": "Skvortsy Stepanova"
+  },
+  {
+    "file": "Smekh_-_Mysli.jpg",
+    "artist": "Smekh",
+    "album": "Mysli"
+  },
+  {
+    "file": "Smetana_band_-_Smetana.jpg",
+    "artist": "Smetana Band",
+    "album": "Smetana"
+  },
+  {
+    "file": "Sobaki_Pavlova_-_Sobaki_Pavlova.jpg",
+    "artist": "Sobaki Pavlova",
+    "album": "Sobaki Pavlova"
+  },
+  {
+    "file": "Spasibo_-_Snova.jpg",
+    "artist": "Spasibo",
+    "album": "Snova"
+  },
+  {
+    "file": "Spasibo_-_Spasibo.jpg",
+    "artist": "Spasibo",
+    "album": "Spasibo"
+  },
+  {
+    "file": "Spektakl_dzho_-_Spektakl_Dzho.jpg",
+    "artist": "Spektakl Dzho",
+    "album": "Spektakl Dzho"
+  },
+  {
+    "file": "Srub_-_Srub.jpg",
+    "artist": "Srub",
+    "album": "Srub"
+  },
+  {
+    "file": "Ssshhhiiittt_-_Ssshhhiiittt.jpg",
+    "artist": "Ssshhhiiittt!",
+    "album": "Ssshhhiiittt"
+  },
+  {
+    "file": "Surganova_i_orkestr_-_Igra_v_klassiki.jpg",
+    "artist": "Surganova I Orkestr",
+    "album": "Igra v klassiki"
+  },
+  {
+    "file": "Surganova_i_orkestr_-_Krugosvetka.jpg",
+    "artist": "Surganova I Orkestr",
+    "album": "Krugosvetka"
+  },
+  {
+    "file": "Surganova_i_orkestr_-_Neuzheli_ne_ya.jpg",
+    "artist": "Surganova I Orkestr",
+    "album": "Neuzheli ne ya"
+  },
+  {
+    "file": "Surganova_i_orkestr_-_Sol.jpg",
+    "artist": "Surganova I Orkestr",
+    "album": "Sol"
+  },
+  {
+    "file": "Surganova_i_orkestr_-_Vozlyublennaya_Shopena.jpg",
+    "artist": "Surganova I Orkestr",
+    "album": "Vozlyublennaya Shopena"
+  },
+  {
+    "file": "Svidanie_-_Leto.jpg",
+    "artist": "Svidanie",
+    "album": "Leto"
+  },
+  {
+    "file": "Svidanie_-_Pervoe_svidanie.jpg",
+    "artist": "Svidanie",
+    "album": "Pervoe svidanie"
+  },
+  {
+    "file": "Svidanie_-_Vecherinka.jpg",
+    "artist": "Svidanie",
+    "album": "Vecherinka"
+  },
+  {
+    "file": "Svidanie_-_Zima.jpg",
+    "artist": "Svidanie",
+    "album": "Zima"
+  },
+  {
+    "file": "Svintsovy_U012d_tuman_-_Svintsovyy_tuman.jpg",
+    "artist": "Svintsovyy Tuman",
+    "album": "Svintsovyy tuman"
+  },
+  {
+    "file": "Ta_U012dm-aut_-_Na_linii.jpg",
+    "artist": "Taym-aut",
+    "album": "Na linii"
+  },
+  {
+    "file": "Ta_U012dm-aut_-_Taym_aut.jpg",
+    "artist": "Taym-aut",
+    "album": "Taym aut"
+  },
+  {
+    "file": "Tantsy_minus_-_10_kapel.jpg",
+    "artist": "Tantsy Minus",
+    "album": "10 kapel"
+  },
+  {
+    "file": "Tantsy_minus_-_Polovinka.jpg",
+    "artist": "Tantsy Minus",
+    "album": "Polovinka"
+  },
+  {
+    "file": "Teatr_tene_U012d_-_Teatr_teney.jpg",
+    "artist": "Teatr Teney",
+    "album": "Teatr teney"
+  },
+  {
+    "file": "Televizor_-_Dvoe.jpg",
+    "artist": "Televizor",
+    "album": "Dvoe"
+  },
+  {
+    "file": "Televizor_-_Mechta_samoubiytsy.jpg",
+    "artist": "Televizor",
+    "album": "Mechta samoubiytsy"
+  },
+  {
+    "file": "Televizor_-_Otechestvo_illyuziy.jpg",
+    "artist": "Televizor",
+    "album": "Otechestvo illyuziy"
+  },
+  {
+    "file": "Televizor_-_Shestvie_ryb.jpg",
+    "artist": "Televizor",
+    "album": "Shestvie ryb"
+  },
+  {
+    "file": "Teni_svobody_-_Teni_svobody.jpg",
+    "artist": "Teni Svobody",
+    "album": "Teni svobody"
+  },
+  {
+    "file": "Tequilajazzz_-_150_milliardov_shagov.jpg",
+    "artist": "Tequilajazzz",
+    "album": "150 milliardov shagov"
+  },
+  {
+    "file": "Tequilajazzz_-_Kamni.jpg",
+    "artist": "Tequilajazzz",
+    "album": "Kamni"
+  },
+  {
+    "file": "Tequilajazzz_-_Tselluloid.jpg",
+    "artist": "Tequilajazzz",
+    "album": "Tselluloid"
+  },
+  {
+    "file": "Tequilajazzz_-_Virus.jpg",
+    "artist": "Tequilajazzz",
+    "album": "Virus"
+  },
+  {
+    "file": "Tequilajazzz_-_Vyshe_Oseni.jpg",
+    "artist": "Tequilajazzz",
+    "album": "Vyshe Oseni"
+  },
+  {
+    "file": "Tochka_rosy_-_Nebo.jpg",
+    "artist": "Tochka Rosy",
+    "album": "Nebo"
+  },
+  {
+    "file": "Torba_na_kruche_-_Torba_na_Kruche.jpg",
+    "artist": "Torba Na Kruche",
+    "album": "Torba na Kruche"
+  },
+  {
+    "file": "Torba_na_kruche_-_Zhizn.jpg",
+    "artist": "Torba Na Kruche",
+    "album": "Zhizn"
+  },
+  {
+    "file": "Total_-_Gorod_u_morya.jpg",
+    "artist": "Total",
+    "album": "Gorod u morya"
+  },
+  {
+    "file": "Tri_metra_lda_-_Tri_metra_lda.jpg",
+    "artist": "Tri Metra Lda",
+    "album": "Tri metra lda"
+  },
+  {
+    "file": "Tsentr_-_Styuardessa_letnikh_liniy.jpg",
+    "artist": "Tsentr",
+    "album": "Styuardessa letnikh liniy"
+  },
+  {
+    "file": "Tsentr_-_Tsentr.jpg",
+    "artist": "Tsentr",
+    "album": "Tsentr"
+  },
+  {
+    "file": "Tsentr_-_Tyaga_k_tekhnike.jpg",
+    "artist": "Tsentr",
+    "album": "Tyaga k tekhnike"
+  },
+  {
+    "file": "Tvin_piks_-_Tvin_Piks.jpg",
+    "artist": "Tvin Piks",
+    "album": "Tvin Piks"
+  },
+  {
+    "file": "Undervud_-_Bez_beregov.jpg",
+    "artist": "Undervud",
+    "album": "Bez beregov"
+  },
+  {
+    "file": "Undervud_-_Krasnaya_knopka.jpg",
+    "artist": "Undervud",
+    "album": "Krasnaya knopka"
+  },
+  {
+    "file": "Urfin_dzhyus_-_15.jpg",
+    "artist": "Urfin Dzhyus",
+    "album": "15"
+  },
+  {
+    "file": "Urfin_dzhyus_-_Puteshestvie.jpg",
+    "artist": "Urfin Dzhyus",
+    "album": "Puteshestvie"
+  },
+  {
+    "file": "Urfin_dzhyus_-_Zhizn_v_stile_heavy_metal.jpg",
+    "artist": "Urfin Dzhyus",
+    "album": "Zhizn v stile heavy metal"
+  },
+  {
+    "file": "Vklyucha_U012d_mikrofon_-_Vklyuchay_mikrofon.jpg",
+    "artist": "Vklyuchay Mikrofon!",
+    "album": "Vklyuchay mikrofon"
+  },
+  {
+    "file": "Voskresene_-_Kto_vinovat.jpg",
+    "artist": "Voskresene",
+    "album": "Kto vinovat"
+  },
+  {
+    "file": "Voskresene_-_Voskresene.jpg",
+    "artist": "Voskresene",
+    "album": "Voskresene"
+  },
+  {
+    "file": "Vyacheslav_butussov_-_Alliluyya.jpg",
+    "artist": "Vyacheslav Butussov",
+    "album": "Alliluyya"
+  },
+  {
+    "file": "Vyacheslav_butussov_-_Model_dlya_sborki.jpg",
+    "artist": "Vyacheslav Butussov",
+    "album": "Model dlya sborki"
+  },
+  {
+    "file": "Vyacheslav_butussov_-_Ovaly.jpg",
+    "artist": "Vyacheslav Butussov",
+    "album": "Ovaly"
+  },
+  {
+    "file": "Vzryv_kabachka_v_kolyaske_s_ponosom_-_Pank.jpg",
+    "artist": "Vzryv Kabachka V Kolyaske S Ponosom",
+    "album": "Pank"
+  },
+  {
+    "file": "Vzryv_kabachka_v_kolyaske_s_ponosom_-_Vzryv.jpg",
+    "artist": "Vzryv Kabachka V Kolyaske S Ponosom",
+    "album": "Vzryv"
+  },
+  {
+    "file": "Wildways_-_Day_X.jpg",
+    "artist": "Wildways",
+    "album": "Day X"
+  },
+  {
+    "file": "Wildways_-_Into_the_Wild.jpg",
+    "artist": "Wildways",
+    "album": "Into the Wild"
+  },
+  {
+    "file": "Ya_U012dtsa_faberzhe_-_Yaytsa_Faberzhe.jpg",
+    "artist": "Yaytsa Faberzhe",
+    "album": "Yaytsa Faberzhe"
+  },
+  {
+    "file": "Ysho_Ysho_-_Ysho_Ysho.jpg",
+    "artist": "Ysho Ysho!",
+    "album": "Ysho Ysho"
+  },
+  {
+    "file": "Yu-piter_-_Biografika.jpg",
+    "artist": "Yu-piter",
+    "album": "Biografika"
+  },
+  {
+    "file": "Yu-piter_-_Bogomol.jpg",
+    "artist": "Yu-piter",
+    "album": "Bogomol"
+  },
+  {
+    "file": "Yu-piter_-_Gudgora.jpg",
+    "artist": "Yu-piter",
+    "album": "Gudgora"
+  },
+  {
+    "file": "Yu-piter_-_Tsvety_i_ternii.jpg",
+    "artist": "Yu-piter",
+    "album": "Tsvety i ternii"
+  },
+  {
+    "file": "Yuta_-_Khmel_i_solod.jpg",
+    "artist": "Yuta",
+    "album": "Khmel i solod"
+  },
+  {
+    "file": "Yuta_-_Tam_gde_net_menya.jpg",
+    "artist": "Yuta",
+    "album": "Tam gde net menya"
+  },
+  {
+    "file": "Yuta_-_Yuta.jpg",
+    "artist": "Yuta",
+    "album": "Yuta"
+  },
+  {
+    "file": "Zoopark_-_Belaya_polosa.jpg",
+    "artist": "Zoopark",
+    "album": "Belaya polosa"
+  },
+  {
+    "file": "Zoopark_-_LV.jpg",
+    "artist": "Zoopark",
+    "album": "LV"
+  },
+  {
+    "file": "Zoopark_-_Muzyka_dlya_filma.jpg",
+    "artist": "Zoopark",
+    "album": "Muzyka dlya filma"
+  },
+  {
+    "file": "Zoopark_-_Uezdnyy_gorod_N.jpg",
+    "artist": "Zoopark",
+    "album": "Uezdnyy gorod N"
+  },
+  {
+    "file": "Zorge_-_2.jpg",
+    "artist": "Zorge",
+    "album": "2"
+  },
+  {
+    "file": "lumen_-_Dyshi.jpg",
+    "artist": "Lumen",
+    "album": "Dyshi"
+  },
+  {
+    "file": "lumen_-_Pokazhite_solntse.jpg",
+    "artist": "Lumen",
+    "album": "Pokazhite solntse"
+  },
+  {
+    "file": "lumen_-_Pravda.jpg",
+    "artist": "Lumen",
+    "album": "Pravda"
+  },
+  {
+    "file": "lumen_-_Svoboda.jpg",
+    "artist": "Lumen",
+    "album": "Svoboda"
+  },
+  {
+    "file": "lumen_-_Tri_puti.jpg",
+    "artist": "Lumen",
+    "album": "Tri puti"
+  },
+  {
+    "file": "nurberg_-_Nurberg.jpg",
+    "artist": "Nurberg",
+    "album": "Nurberg"
+  },
+  {
+    "file": "skyfox_rock_-_Skyfox_Rock.jpg",
+    "artist": "Skyfox Rock",
+    "album": "Skyfox Rock"
+  },
+  {
+    "file": "the_arrow_-_Edge.jpg",
+    "artist": "The Arrow",
+    "album": "Edge"
+  },
+  {
+    "file": "the_arrow_-_The_Arrow.jpg",
+    "artist": "The Arrow",
+    "album": "The Arrow"
+  }
+];
+
+  // ===== State =====
+  let DATA = [];
+  let queue = [];          // indices pending
+  let current = null;      // current question
+  let locked = false;
+  let score = { right: 0, total: 0, streak: 0, bestStreak: 0 };
+
+  const $ = (id) => document.getElementById(id);
+
+  // ===== Storage =====
+  function loadState() {
+    try {
+      const s = JSON.parse(localStorage.getItem('rockquiz_score') || 'null');
+      if (s) score = { ...score, ...s };
+    } catch {}
+  }
+  function saveState() {
+    try { localStorage.setItem('rockquiz_score', JSON.stringify(score)); } catch {}
+  }
+
+  // ===== Helpers =====
+  function shuffle(arr) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  function refillQueue() {
+    queue = shuffle(DATA.map((_, i) => i));
+  }
+
+  function pickDistractors(correctArtist, n = 3) {
+    // Get unique artists != correctArtist
+    const pool = [];
+    const seen = new Set([correctArtist]);
+    for (const item of DATA) {
+      if (!seen.has(item.artist)) {
+        seen.add(item.artist);
+        pool.push(item.artist);
+      }
+    }
+    return shuffle(pool).slice(0, n);
+  }
+
+  // ===== Render =====
+  function updateScore() {
+    $('scoreRight').textContent = score.right;
+    $('scoreTotal').textContent = score.total;
+    $('streak').textContent = score.streak;
+    const pct = score.total > 0 ? (score.right / score.total) * 100 : 0;
+    $('progressBar').style.width = pct + '%';
+  }
+
+  function renderQuestion() {
+    locked = false;
+    $('reveal').classList.remove('show');
+    $('nextBtn').disabled = true;
+
+    if (queue.length === 0) refillQueue();
+    const idx = queue.shift();
+    const item = DATA[idx];
+    current = item;
+
+    // Image
+    const img = $('cover');
+    const loading = $('loading');
+    img.style.display = 'none';
+    loading.style.display = 'flex';
+    img.onload = () => {
+      img.style.display = 'block';
+      loading.style.display = 'none';
+    };
+    img.onerror = () => {
+      loading.textContent = 'Нет картинки';
+    };
+    loading.textContent = 'Загрузка…';
+    img.src = 'covers/' + item.file;
+    img.alt = '';
+
+    // Options
+    const distractors = pickDistractors(item.artist, 3);
+    const all = shuffle([item.artist, ...distractors]);
+    const optsEl = $('options');
+    optsEl.innerHTML = '';
+    all.forEach((name, i) => {
+      const btn = document.createElement('button');
+      btn.className = 'opt';
+      btn.innerHTML = `<span class="idx">${i + 1}</span><span class="label"></span>`;
+      btn.querySelector('.label').textContent = name;
+      btn.addEventListener('click', () => onAnswer(btn, name));
+      optsEl.appendChild(btn);
+    });
+  }
+
+  function onAnswer(btn, chosen) {
+    if (locked) return;
+    locked = true;
+
+    const correct = current.artist;
+    const isRight = chosen === correct;
+
+    // Mark all options
+    [...document.querySelectorAll('.opt')].forEach((b) => {
+      b.classList.add('locked');
+      const name = b.querySelector('.label').textContent;
+      if (name === correct) b.classList.add('correct');
+      else if (b === btn) b.classList.add('wrong');
+      else b.classList.add('dim');
+    });
+
+    // Update score
+    score.total++;
+    if (isRight) {
+      score.right++;
+      score.streak++;
+      if (score.streak > score.bestStreak) score.bestStreak = score.streak;
+    } else {
+      score.streak = 0;
+    }
+    saveState();
+    updateScore();
+
+    // Reveal album
+    $('revealAlbum').textContent = current.album;
+    $('revealArtist').textContent = current.artist;
+    $('reveal').classList.add('show');
+    $('nextBtn').disabled = false;
+
+    // Haptic
+    if (navigator.vibrate) {
+      navigator.vibrate(isRight ? 20 : [30, 60, 30]);
+    }
+  }
+
+  // ===== Init =====
+  async function init() {
+    loadState();
+    updateScore();
+    try {
+      DATA = INLINE_DATA;
+      if (!DATA.length) throw new Error('пусто');
+      refillQueue();
+      renderQuestion();
+    } catch (e) {
+      $('loading').textContent = 'Ошибка загрузки';
+      console.error(e);
+    }
+
+    $('nextBtn').addEventListener('click', renderQuestion);
+    $('resetBtn').addEventListener('click', () => {
+      if (!confirm('Сбросить счёт?')) return;
+      score = { right: 0, total: 0, streak: 0, bestStreak: 0 };
+      saveState();
+      updateScore();
+    });
+  }
+
+  init();
+</script>
+</body>
+</html>
